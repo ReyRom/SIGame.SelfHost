@@ -65,5 +65,5 @@ dotnet run --project SelfHost.Smoke -c Release -- http://localhost:5080
 Сервер — [MIT](LICENSE). Каталог [SI](SI/) содержит необходимые проекты
 [VladimirKhil/SI](https://github.com/VladimirKhil/SI) из ревизии
 `9d3f9dc874ffe0af13bf8e9f22bd347a0e6e1a05` с [исходной лицензией MIT](SI/LICENSE).
-Включённый [форк SIOnline](https://github.com/ReyRom/SIOnline/tree/selfhost) остаётся под [GPLv3](SIOnline/LICENSE); лицензия сервера
+Включённый адаптированный [SIOnline](https://github.com/VladimirKhil/SIOnline) распространяется под [GPLv3](SIOnline/LICENSE); лицензия сервера
 не распространяется на веб-клиент.
