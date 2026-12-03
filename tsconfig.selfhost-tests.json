@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.test.json",
+  "include": ["src", "test", "selfhost-tests", "selfhost.playwright.config.ts"]
+}

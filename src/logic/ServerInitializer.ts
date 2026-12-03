@@ -20,6 +20,7 @@ import getErrorMessage from '../utils/ErrorHelpers';
 import { changeAvatar } from '../state/userSlice';
 import WellKnownSIContentServiceErrorCode from 'sicontent-client/dist/models/WellKnownSIContentServiceErrorCode';
 import localization from '../model/resources/localization';
+import { uploadLocalAvatar } from '../client/SelfHostedClient';
 
 function createStorageClientFromInfo(storageInfo: SIStorageInfo): SIStorageClient {
 	return new SIStorageClient({
@@ -46,6 +47,13 @@ async function uploadAvatarAsync(appDispatch: AppDispatch, dataContext: DataCont
 		const buffer = new Uint8Array(bin.length);
 		for (let i = 0; i < bin.length; i++) {
 			buffer[i] = bin.charCodeAt(i);
+		}
+
+		if (dataContext.config.selfHosted) {
+			const uri = await uploadLocalAvatar(dataContext.serverUri, new Blob([buffer]));
+			appDispatch(changeAvatar(uri));
+			appDispatch(avatarLoadEnd());
+			return;
 		}
 
 		const { contentClients } = dataContext;
@@ -104,8 +112,10 @@ async function loadHostInfoAsync(appDispatch: AppDispatch, dataContext: DataCont
 		dataContext.contentClients = contentInfos.map(info => new SIContentClient({
 			serviceUri: info.serviceUri,
 		}));
-	} else {
+	} else if (!dataContext.config.selfHosted) {
 		throw new Error('No SIContent service found');
+	} else {
+		dataContext.contentClients = [];
 	}
 
 	await initializeStoragesAsync(appDispatch, dataContext, storageInfos);

@@ -5,6 +5,7 @@ import GamesSearch from '../GamesSearch/GamesSearch';
 import GamesFilterView from '../GamesFilterView/GamesFilterView';
 import NewGameButton from '../NewGameButton/NewGameButton';
 import RandomGameButton from '../RandomGameButton/RandomGameButton';
+import { useAppSelector } from '../../../state/hooks';
 
 import './GamesControlPanel.scss';
 
@@ -12,7 +13,9 @@ interface GamesControlPanelProps {
 	games: GameInfo[];
 }
 
-const GamesControlPanel: React.FC<GamesControlPanelProps> = (props: GamesControlPanelProps) => (
+const GamesControlPanel: React.FC<GamesControlPanelProps> = (props: GamesControlPanelProps) => {
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
+	return (
 	<div className='gamesControlPanel'>
 		<div className="gamesTitle">
 			<span>{localization.games}</span>
@@ -23,9 +26,10 @@ const GamesControlPanel: React.FC<GamesControlPanelProps> = (props: GamesControl
 
 		<GamesSearch />
 		<GamesFilterView />
-		<RandomGameButton />
+		{!selfHosted && <RandomGameButton />}
 		<NewGameButton />
 	</div>
-);
+	);
+};
 
 export default GamesControlPanel;

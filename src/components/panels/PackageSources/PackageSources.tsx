@@ -17,13 +17,14 @@ export default function PackageSources(props: PackageSourcesProps): JSX.Element 
 	const appDispatch = useAppDispatch();
 	const clearUrls = useAppSelector(state => state.common.clearUrls);
 	const siPackages = useAppSelector(state => state.siPackages);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
 
 	const onRandomThemesSelected = () => {
 		appDispatch(setPackageType(PackageType.Random));
 	};
 
 	return <ul className='packageSources'>
-		<li onClick={onRandomThemesSelected}>{localization.randomThemes}</li>
+		{!selfHosted && <li onClick={onRandomThemesSelected}>{localization.randomThemes}</li>}
 		<li onClick={props.onFilePackageSelected}>{`${localization.file}…`}</li>
 
 		{siPackages.storages.map((storage, index) => <li key={index} onClick={() => props.setIsSIStorageOpen(true, index)}>{`${storage.name}…`}</li>)}

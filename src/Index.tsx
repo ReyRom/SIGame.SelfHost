@@ -16,6 +16,8 @@ import { FirebaseApp, FirebaseOptions, initializeApp } from 'firebase/app';
 import { Analytics, getAnalytics } from 'firebase/analytics';
 import { ErrorView } from './components/views/Error/ErrorView';
 import Constants from './model/enums/Constants';
+import PackageType from './model/enums/PackageType';
+import GameType from './model/GameType';
 import getErrorMessage from './utils/ErrorHelpers';
 import { AudioContextProvider } from './contexts/AudioContextProvider';
 import enableNoSleep from './utils/NoSleepHelper';
@@ -341,10 +343,21 @@ async function run(host: IHost) {
 			console.error(e);
 		}
 
-		let { serverUri } = config;
+		const { serverUri } = config;
 
 		const savedState = loadState();
 		const state = setState(initialState, savedState, config, host.isDesktop());
+		state.common.selfHosted = !!config.selfHosted;
+
+		if (config.selfHosted) {
+			state.game = {
+				...state.game,
+				isShowmanHuman: true,
+				package: { ...state.game.package, type: PackageType.File },
+				type: GameType.Classic,
+			};
+			state.common.steamLinkSupported = false;
+		}
 
 		const gameClient = new GameServerClient(serverUri || '');
 

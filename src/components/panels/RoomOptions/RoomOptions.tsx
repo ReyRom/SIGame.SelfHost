@@ -53,6 +53,7 @@ function getPackageName(packageType: PackageType, packageName: string, packageDa
 
 export function RoomOptions(props: RoomOptionsProps) {
 	const game = useAppSelector((state) => state.game);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
 	const isOralGame = useAppSelector(state => state.settings.appSettings.oral);
 	const maxPackageSizeMb = useAppSelector(state => state.common.maxPackageSizeMb);
 	const childRef = React.useRef<HTMLInputElement>(null);
@@ -195,7 +196,7 @@ export function RoomOptions(props: RoomOptionsProps) {
 					onGamePackageTypeChanged={(type) => appDispatch(setPackageType(type))}
 					onGamePackageDataChanged={onGamePackageDataChanged} />
 
-				{game.package.type === PackageType.File
+				{game.package.type === PackageType.File && !selfHosted
 					? <AutoSizedText className='packageFileWarning' maxFontSize={16}>{localization.packageFileWarning}</AutoSizedText>
 					: null}
 			</div>
@@ -222,7 +223,7 @@ export function RoomOptions(props: RoomOptionsProps) {
 					onChange={onShowmanTypeChanged}
 				>
 					<option value="1">{localization.human}</option>
-					<option value="0">{localization.bot}</option>
+					{!selfHosted && <option value="0">{localization.bot}</option>}
 				</select>
 			</div>
 		)}

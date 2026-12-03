@@ -10,6 +10,7 @@ import './LobbyBottomPanel.scss';
 
 const LobbyBottomPanel: React.FC = () => {
 	const onlineView = useAppSelector(state => state.ui.onlineView);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
 	const appDispatch = useAppDispatch();
 
 	const changeView = (view: OnlineMode) => {
@@ -17,12 +18,12 @@ const LobbyBottomPanel: React.FC = () => {
 	};
 
 	return (<div className='lobbyBottomPanel'>
-		<RandomGameButton />
+		{!selfHosted && <RandomGameButton />}
 		<NewGameButton simple={true} />
 
-		{onlineView === OnlineMode.Games ? (
+		{!selfHosted && (onlineView === OnlineMode.Games ? (
 			<button type='button' className='standard' onClick={() => changeView(OnlineMode.Trends)}>{localization.trends}</button>
-		) : <button type='button' className='standard' onClick={() => changeView(OnlineMode.Games)}>{localization.games}</button>}
+		) : <button type='button' className='standard' onClick={() => changeView(OnlineMode.Games)}>{localization.games}</button>)}
 	</div>);
 };
 

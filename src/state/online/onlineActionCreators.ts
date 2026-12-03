@@ -71,6 +71,7 @@ import {
 import WellKnownSIStorageServiceErrorCode from 'sistorage-client/dist/models/WellKnownSIStorageServiceErrorCode';
 import { initRoom } from '../serverActions';
 import AuthorizationMode from '../../client/contracts/AuthorizationMode';
+import { uploadLocalPackage, runConfiguredGame, toContractTimeSettings } from '../../client/SelfHostedClient';
 
 async function uploadPackageAsync2(
 	contentClient: SIContentClient,
@@ -398,6 +399,20 @@ function selectContentClientBySharding(contentClients: SIContentClient[], packag
 }
 
 async function getPackageInfoAsync(state: State, game: GameState, dataContext: DataContext, dispatch: AppDispatch): Promise<PackageInfo> {
+	if (dataContext.config.selfHosted) {
+		if (game.package.type !== PackageType.File || !game.package.data) {
+			throw new Error(localization.packageFileWarning);
+		}
+
+		dispatch(uploadPackageStarted());
+
+		try {
+			return await uploadLocalPackage(dataContext.serverUri, game.package.data);
+		} finally {
+			dispatch(uploadPackageFinished());
+		}
+	}
+
 	switch (game.package.type) {
 		case PackageType.File:
 			if (!game.package.data) {
@@ -642,7 +657,7 @@ const createNewGame: ActionCreator<ThunkAction<void, State, DataContext, Action>
 					partialText: gameSettings.appSettings.partialText,
 					partialImages: gameSettings.appSettings.partialImages,
 					hideImageOnAnswerAndPause: false,
-					playAllThemesInThemesRemovalRound: false,
+					playAllThemesInThemesRemovalRound: gameSettings.appSettings.playAllQuestionsInFinalRound,
 					allowEveryoneToPlayHiddenStakes: gameSettings.appSettings.allowEveryoneToPlayHiddenStakes,
 					oral: gameSettings.appSettings.oral,
 					oralPlayersActions: gameSettings.appSettings.oralPlayersActions,
@@ -662,45 +677,24 @@ const createNewGame: ActionCreator<ThunkAction<void, State, DataContext, Action>
 					prependThemeCommentsToQuestion: state.settings.attachContentToTable, // TODO: replace with actual setting when available
 					appendRightAnswerTextToComplexAnswer: state.settings.attachContentToTable, // TODO: replace with actual setting when available
 				},
-				timeSettings: {
-					questionSelection: gameSettings.appSettings.timeSettings.timeForChoosingQuestion,
-					themeSelection: gameSettings.appSettings.timeSettings.timeForChoosingFinalTheme,
-					playerSelection: gameSettings.appSettings.timeSettings.timeForGivingACat,
-					buttonPressing: gameSettings.appSettings.timeSettings.timeForThinkingOnQuestion,
-					buttonsAccepting: gameSettings.appSettings.timeSettings.buttonsAccepting,
-					answering: gameSettings.appSettings.timeSettings.timeForThinkingOnQuestion,
-					soloAnswering: gameSettings.appSettings.timeSettings.timeForFinalThinking,
-					hiddenAnswering: gameSettings.appSettings.timeSettings.timeForPrintingAnswer,
-					stakeMaking: gameSettings.appSettings.timeSettings.timeForMakingStake,
-					showmanDecision: gameSettings.appSettings.timeSettings.timeForShowmanDecisions,
-					round: gameSettings.appSettings.timeSettings.timeOfRound,
-					buttonBlocking: gameSettings.appSettings.timeSettings.timeForBlockingButton,
-					reflection: gameSettings.appSettings.timeSettings.timeForRightAnswer,
-					image: gameSettings.appSettings.timeSettings.imageTime,
-					partialImage: gameSettings.appSettings.timeSettings.partialImageTime,
-					appellation: gameSettings.appSettings.timeSettings.timeForShowmanDecisions, // TODO: replace with actual appellation time when available
-				},
+				timeSettings: toContractTimeSettings(gameSettings.appSettings.timeSettings),
 				language: gameSettings.appSettings.culture,
 				packageInfo,
 				computerAccounts: []
 			};
 
-			// Alternative: use the v2 settings contract.
-			//const result = await dataContext.gameClient.runGame2Async(runGameRequest2);
-			const result = await dataContext.gameClient.runGameAsync({
+			const result = await runConfiguredGame(dataContext.gameClient, runGameRequest2, {
 				gameSettings: gameSettings,
 				packageInfo: packageInfo,
 				computerAccounts: []
-			});
+			}, !!dataContext.config.selfHosted);
 
 			saveStateToStorage(state);
 
 			if (!result.isSuccess) {
-				//appDispatch(userErrorChanged(GameErrorsHelper.getMessage(result.error.code)));
 				appDispatch(userErrorChanged(GameErrorsHelper.getMessage(result.errorType)));
 			} else {
 				appDispatch(passwordChanged(gameSettings.networkGamePassword));
-				//dispatch(joinGame(result.response.hostUri, result.response.gameId, effectiveUserName, role, null, appDispatch, false, authorizationMode));
 				dispatch(joinGame(result.hostUri, result.gameId, effectiveUserName, role, null, appDispatch, false, authorizationMode));
 			}
 		} catch (error) {

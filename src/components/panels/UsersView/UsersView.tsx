@@ -7,6 +7,11 @@ import './UsersView.css';
 
 export default function UsersView(): JSX.Element | null {
 	const onlineView = useAppSelector(state => state.ui.onlineView);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
+
+	if (selfHosted) {
+		return null;
+	}
 
 	return <section className={`chatHost gamesblock ${onlineView === OnlineMode.Games ? 'bottom' : 'top'}`}>
 		<div className="chatBody">

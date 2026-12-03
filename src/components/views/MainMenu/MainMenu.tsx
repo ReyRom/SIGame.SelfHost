@@ -54,10 +54,10 @@ export default function MainMenu(): JSX.Element {
 			label: localization.joinLobby,
 			onClick: () => appDispatch(navigate({ navigation: { path: Path.Lobby }, saveState: true })),
 		},
-		{
+		...(!common.selfHosted ? [{
 			label: localization.singlePlay,
 			onClick: () => appDispatch(navigate({ navigation: { path: Path.NewRoom, newGameMode: 'single' }, saveState: true })),
-		},
+		}] : []),
 		{
 			label: localization.joinByPin,
 			onClick: onJoinByPin,

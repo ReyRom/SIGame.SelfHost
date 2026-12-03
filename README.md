@@ -1,3 +1,37 @@
+﻿# SIOnline — self-host edition
+
+Неофициальный форк [VladimirKhil/SIOnline](https://github.com/VladimirKhil/SIOnline)
+для подключения к SIGame SelfHost. В обычной конфигурации сохраняется поведение
+оригинального клиента. Настройки self-host режима сервер выдаёт сам через
+`/config.js`; он же раздаёт веб-клиент, принимает пакеты и аватарки.
+
+## Сборка для своего сервера
+
+Нужен Node.js 24.
+
+```sh
+npm ci
+npm run build-prod
+```
+
+Передайте серверу путь к `dist` через параметр `ClientPath`. Оставьте
+`assets` рядом с `dist`. При использовании Docker смонтируйте оба каталога
+в контейнер как `/client/dist` и `/client/assets` в режиме только для чтения.
+Откройте адрес сервера, а не файл `dist/index.html`.
+
+Для браузерных тестов нужен запущенный сервер с этой сборкой и установленный
+Microsoft Edge. По умолчанию тесты подключаются к `http://localhost:5080`;
+другой адрес можно задать переменной `SELFHOST_URL`.
+
+```sh
+npm run test:selfhost
+```
+
+Форк сохраняет исходную [лицензию GPLv3](LICENSE) и историю SIOnline.
+Ниже — документация оригинального клиента.
+
+---
+
 SIGame (trivia game) client running in web, on desktop and in Steam (with the help of Tauri).
 
 Available clients can be found here: https://vladimirkhil.com/si/game

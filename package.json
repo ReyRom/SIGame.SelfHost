@@ -14,6 +14,7 @@
     "start": "webpack serve --mode development",
     "test": "jest",
     "test:e2e": "playwright test",
+    "test:selfhost": "playwright test --config=selfhost.playwright.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test-scenario": "ts-node ./src/Runner.ts",
@@ -23,7 +24,7 @@
     "sigame"
   ],
   "author": "Vladimir Khil",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "repository": "https://github.com/VladimirKhil/SIOnline",
   "dependencies": {
     "@microsoft/signalr": "10.0.0",
@@ -109,6 +110,7 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/e2e/",
+      "/selfhost-tests/",
       "/dist/"
     ]
   },

@@ -45,6 +45,7 @@ import { navigate } from '../utils/Navigator';
 import SIHostListener from '../utils/SIHostListener';
 import { ensureServerInfoLoadedAsync } from './ServerInitializer';
 import AuthorizationMode from '../client/contracts/AuthorizationMode';
+import { uploadLocalAvatar } from '../client/SelfHostedClient';
 
 async function uploadAvatarAsync(appDispatch: AppDispatch, dataContext: DataContext) {
 	if (typeof localStorage === 'undefined') {
@@ -64,6 +65,13 @@ async function uploadAvatarAsync(appDispatch: AppDispatch, dataContext: DataCont
 		const data = Uint8Array.from(window.atob(base64), c => c.charCodeAt(0));
 
 		const { buffer } = data;
+
+		if (dataContext.config.selfHosted) {
+			const uri = await uploadLocalAvatar(dataContext.serverUri, new Blob([buffer]));
+			appDispatch(changeAvatar(uri));
+			appDispatch(avatarLoadEnd());
+			return;
+		}
 
 		const { contentClients } = dataContext;
 

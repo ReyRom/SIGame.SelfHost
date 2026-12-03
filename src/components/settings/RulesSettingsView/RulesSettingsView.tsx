@@ -33,6 +33,7 @@ import './RulesSettingsView.scss';
 export default function RulesSettingsView(): JSX.Element {
 	const settings = useAppSelector(state => state.settings);
 	const game = useAppSelector(state => state.game);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
 	const appDispatch = useAppDispatch();
 
 	function onReadingSpeedChanged(e: React.ChangeEvent<HTMLInputElement>) {
@@ -92,9 +93,9 @@ export default function RulesSettingsView(): JSX.Element {
 					<div className='blockGameTypeValue'>
 						<select aria-label='Game type' className='blockValue gameType' value={game.type} onChange={onGameTypeChanged}>
 							<option value="0">{localization.tv}</option>
-							<option value="1">{localization.sport}</option>
-							<option value="2">{localization.quiz}</option>
-							<option value="3">{localization.turnTaking}</option>
+							{!selfHosted && <option value="1">{localization.sport}</option>}
+							{!selfHosted && <option value="2">{localization.quiz}</option>}
+							{!selfHosted && <option value="3">{localization.turnTaking}</option>}
 						</select>
 
 						{game.type === GameType.Classic ? (

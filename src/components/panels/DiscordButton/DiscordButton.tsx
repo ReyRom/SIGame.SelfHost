@@ -10,6 +10,12 @@ const DISCORD_LINK = 'https://discord.gg/jGC4yvBEhZ';
 
 export function DiscordButton(): JSX.Element | null {
 	const clearUrls = useAppSelector(state => state.common.clearUrls);
+	const selfHosted = useAppSelector(state => state.common.selfHosted);
+	const serverName = useAppSelector(state => state.common.serverName);
+
+	if (selfHosted) {
+		return <span className='discordButton'>{serverName || 'SIGame'}</span>;
+	}
 
 	if (clearUrls) {
 		return null;

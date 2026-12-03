@@ -8,6 +8,7 @@ export enum MessageLevel {
 }
 
 export interface CommonState {
+	selfHosted?: boolean;
 	computerAccounts: string[] | null;
 	isConnected: boolean;
 	isConnectedReason: string;
