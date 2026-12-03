@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIGame — проверка своего сервера</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:1000px;margin:40px auto;padding:0 20px;background:#111827;color:#e5e7eb}h1{font-size:28px}p{color:#cbd5e1;line-height:1.5}section{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:20px;margin:18px 0}label{display:inline-flex;flex-direction:column;gap:6px;margin:6px 14px 10px 0}input,select,button,textarea{font:inherit;color:inherit;background:#111827;border:1px solid #64748b;border-radius:6px;padding:9px}button{background:#2563eb;border-color:#3b82f6;cursor:pointer;margin:5px 8px 5px 0}button:disabled{opacity:.45;cursor:default}textarea{width:calc(100% - 20px);height:65px}pre{background:#0b1220;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:450px;overflow:auto;font-size:13px}#status{color:#93c5fd}small{display:block;color:#cbd5e1}
+</style>
+<h1>SIGame · свой сервер</h1>
+<p>Пробная оболочка над настоящим GameRunner. Эта страница проверяет протокол и показывает сообщения движка. Полноценное игровое табло здесь пока не реализовано.</p>
+<p id="status" role="status">Проверка сервера…</p>
+<section>
+<h2>1. Создать комнату</h2>
+<label>Пакет вопросов .siq<input id="package" type="file" accept=".siq"></label>
+<label>Название комнаты<input id="roomName" value="Игра с друзьями" maxlength="80"></label>
+<label>Имя ведущего<input id="hostName" value="Ведущий" maxlength="40"></label>
+<label>Пароль комнаты<input id="createPassword" type="password" autocomplete="new-password"></label>
+<label>Количество игроков<input id="seats" type="number" value="3" min="1" max="12"></label>
+<button id="create">Загрузить пакет и создать</button>
+<p id="created" role="status"></p>
+</section>
+<section>
+<h2>2. Подключиться</h2>
+<small>Откройте эту страницу ещё в одной вкладке для игрока. Используйте разные имена.</small>
+<label>Номер комнаты<input id="gameId" type="number" min="1"></label>
+<label>Ваше имя<input id="userName" value="Ведущий" maxlength="40"></label>
+<label>Роль<select id="role"><option value="Showman">Ведущий</option><option value="Player">Игрок</option><option value="Viewer">Зритель</option></select></label>
+<label>Пароль<input id="password" type="password" autocomplete="current-password"></label>
+<button id="join">Подключиться</button><button id="leave" disabled>Выйти</button>
+</section>
+<section>
+<h2>3. Команды движку</h2>
+<button class="command" data-command="INFO" disabled>Запросить состояние</button>
+<button class="command" data-command="READY&#10;+" disabled>Готов</button>
+<button class="command" data-command="START" disabled>Начать игру</button>
+<button class="command" data-command="MOVE&#10;1" disabled>Далее</button>
+<button class="command" data-command="I&#10;0" disabled>Нажать кнопку</button>
+<button class="command" data-command="PAUSE&#10;+" disabled>Пауза</button>
+<button class="command" data-command="PAUSE&#10;-" disabled>Продолжить</button>
+<label>Ответ<input id="answer"></label><button id="sendAnswer" class="connected" disabled>Ответить</button>
+<label>Текст в чат<input id="chat"></label><button id="sendChat" class="connected" disabled>Отправить</button>
+<p>Произвольная команда: первая строка — имя, остальные — аргументы. Например: CHOICE, затем 0, затем 0 на отдельных строках.</p>
+<textarea id="raw" aria-label="Команда и аргументы">CHOICE
+0
+0</textarea>
+<button id="sendRaw" class="connected" disabled>Отправить команду</button>
+<h2>Сообщения</h2><pre id="log" aria-live="polite"></pre>
+</section>
+<script src="/probe.js"></script>
+</html>

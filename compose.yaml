@@ -1,0 +1,26 @@
+name: sigame-selfhost
+
+services:
+  sigame:
+    image: sigame-selfhost:local
+    build:
+      context: .
+      dockerfile: SelfHost/Dockerfile
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-5080}:8080"
+    environment:
+      PublicUrl: "${PUBLIC_URL:-http://localhost:5080}"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

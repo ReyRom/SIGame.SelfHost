@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/SI/" />
+  <Folder Name="/SI/src/" />
+  <Folder Name="/SI/src/Common/">
+    <Project Path="SI/src/Common/Notions/Notions.csproj" />
+    <Project Path="SI/src/Common/SI.GameServer.Contract/SI.GameServer.Contract.csproj" />
+    <Project Path="SI/src/Common/SIEngine.Core/SIEngine.Core.csproj" />
+    <Project Path="SI/src/Common/SIEngine/SIEngine.csproj" />
+    <Project Path="SI/src/Common/SIPackages/SIPackages.csproj" />
+    <Project Path="SI/src/Common/SIUI.Model/SIUI.Model.csproj" />
+    <Project Path="SI/src/Common/Utils/Utils.csproj" />
+  </Folder>
+  <Folder Name="/SI/src/SICore/">
+    <Project Path="SI/src/SICore/SI.Contracts/SI.Contracts.csproj" />
+    <Project Path="SI/src/SICore/SICore.Connections/SICore.Connections.csproj" />
+    <Project Path="SI/src/SICore/SICore.Network/SICore.Network.csproj" />
+    <Project Path="SI/src/SICore/SICore/SICore.csproj" />
+    <Project Path="SI/src/SICore/SIData/SIData.csproj" />
+  </Folder>
+  <Project Path="SelfHost.Smoke/SelfHost.Smoke.csproj" />
+  <Project Path="SelfHost/SelfHost.csproj" />
+</Solution>

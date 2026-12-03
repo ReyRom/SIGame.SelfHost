@@ -1,0 +1,8 @@
+**
+!SelfHost/
+!SelfHost/**
+!SI/
+!SI/**
+!LICENSE
+**/bin
+**/obj
