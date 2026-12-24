@@ -13,9 +13,17 @@ public sealed class PackageStore
     public const long MaxUnpackedBytes = 2L * 1024 * 1024 * 1024;
     private readonly ConcurrentDictionary<string, byte[]> packages = new();
 
-    public async Task<string> UploadAsync(Stream source, CancellationToken cancellation)
+    private static async Task<byte[]> ReadArchiveAsync(Stream source, CancellationToken cancellation, long? contentLength)
     {
-        if (packages.Count >= 32) throw new InvalidDataException("Prototype package limit reached; restart the server.");
+        if (contentLength is long size)
+        {
+            if (size < 0 || size > MaxBytes)
+                throw new InvalidDataException($"Package exceeds {MaxPackageSizeMb} MiB.");
+            var archive = new byte[(int)size];
+            await source.ReadExactlyAsync(archive, cancellation);
+            return archive;
+        }
+
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
         int length;
@@ -25,7 +33,13 @@ public sealed class PackageStore
                 throw new InvalidDataException($"Package exceeds {MaxPackageSizeMb} MiB.");
             await buffer.WriteAsync(chunk.AsMemory(0, length), cancellation);
         }
-        var bytes = buffer.ToArray();
+        return buffer.ToArray();
+    }
+
+    public async Task<string> UploadAsync(Stream source, CancellationToken cancellation, long? contentLength = null)
+    {
+        if (packages.Count >= 32) throw new InvalidDataException("Prototype package limit reached; restart the server.");
+        var bytes = await ReadArchiveAsync(source, cancellation, contentLength);
         using (var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read))
         {
             if (zip.Entries.Count > 10000 || zip.Entries.Sum(e => e.Length) > MaxUnpackedBytes)
@@ -51,7 +65,7 @@ public sealed class PackageStore
         catch { container.Dispose(); throw; }
     }
 
-    public byte[]? ReadMedia(string id, string path)
+    public Stream? OpenMedia(string id, string path, HttpResponse response)
     {
         // Do not expose content.xml: it contains all correct answers.
         if (!packages.TryGetValue(id, out var bytes) ||
@@ -59,12 +73,10 @@ public sealed class PackageStore
               path.StartsWith("Audio/", StringComparison.Ordinal) ||
               path.StartsWith("Video/", StringComparison.Ordinal) ||
               path.StartsWith("Html/", StringComparison.Ordinal))) return null;
-        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+        response.RegisterForDispose(zip);
         var entry = zip.GetEntry(path) ?? zip.Entries.FirstOrDefault(e => Uri.UnescapeDataString(e.FullName) == path);
         if (entry is null) return null;
-        using var output = new MemoryStream();
-        using var input = entry.Open();
-        input.CopyTo(output);
-        return output.ToArray();
+        return new MediaStream(entry);
     }
 }

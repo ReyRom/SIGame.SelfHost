@@ -37,6 +37,7 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+app.UseSitePassword(publicUri);
 app.UseSIOnline();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -55,7 +56,7 @@ app.MapGet("/api/v1/games", (int pin, GameRegistry games) => games.FindPin(pin) 
     ? Results.Ok(new { hostUri = publicUri, gameId = game.Id }) : Results.NotFound());
 app.MapPost("/api/local/packages", async (HttpRequest request, PackageStore packages, CancellationToken cancellation) =>
 {
-    try { return Results.Ok(new { packageId = await packages.UploadAsync(request.Body, cancellation) }); }
+    try { return Results.Ok(new { packageId = await packages.UploadAsync(request.Body, cancellation, request.ContentLength) }); }
     catch (Exception ex) when (ex is InvalidDataException or System.Xml.XmlException or ArgumentException or FormatException)
     { return Results.BadRequest(new { error = ex.Message }); }
 });
@@ -81,12 +82,13 @@ app.MapPost("/api/v2/games", async (RunGameRequest2 request, GameRegistry games)
 app.MapPost("/api/local/games/{id:int}/pin", (int id, PinRequest request, GameRegistry games) =>
     games.Find(id) is { } game && request.Password == game.Password
         ? Results.Ok(new { pin = game.Pin }) : Results.NotFound());
-app.MapGet("/media/{packageId}/{**path}", (string packageId, string path, PackageStore packages) =>
+var mediaTypes = new FileExtensionContentTypeProvider();
+app.MapGet("/media/{packageId}/{**path}", (string packageId, string path, PackageStore packages, HttpResponse response) =>
 {
-    var bytes = packages.ReadMedia(packageId, path);
-    if (bytes is null) return Results.NotFound();
-    new FileExtensionContentTypeProvider().TryGetContentType(path, out var mime);
-    return Results.File(bytes, mime ?? "application/octet-stream", enableRangeProcessing: true);
+    var stream = packages.OpenMedia(packageId, path, response);
+    if (stream is null) return Results.NotFound();
+    mediaTypes.TryGetContentType(path, out var mime);
+    return Results.File(stream, mime ?? "application/octet-stream", enableRangeProcessing: true);
 });
 app.MapHub<LobbyHub>("/sionline");
 app.MapHub<HostHub>("/sihost");

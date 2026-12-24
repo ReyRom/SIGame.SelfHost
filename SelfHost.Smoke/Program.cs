@@ -15,13 +15,24 @@ if (args.FirstOrDefault() == "--room-lifetime")
 }
 
 var uri = args.FirstOrDefault() ?? "http://localhost:5080";
-using var http = new HttpClient { BaseAddress = new Uri(uri), Timeout = TimeSpan.FromSeconds(15) };
+using var handler = new HttpClientHandler();
+using var http = new HttpClient(handler) { BaseAddress = new Uri(uri), Timeout = TimeSpan.FromSeconds(15) };
 await http.GetStringAsync("/health");
 
 void Check(bool ok, string label)
 {
     if (!ok) throw new Exception("FAIL: " + label);
     Console.WriteLine("PASS: " + label);
+}
+
+if (Environment.GetEnvironmentVariable("ACCESS_PASSWORD") is { Length: > 0 } password)
+{
+    foreach (var path in new[] { "/", "/probe.js", "/config.js", "/api/v1/info/host", "/media/id/Video/test.mp4", "/avatars/id" })
+        Check((await http.GetAsync(path)).StatusCode == HttpStatusCode.Unauthorized, $"Protected: {path}");
+    foreach (var hub in new[] { "/sionline", "/sihost" })
+        Check((await http.PostAsync(hub + "/negotiate", null)).StatusCode == HttpStatusCode.Unauthorized, $"Protected: {hub}");
+    Check((await http.PostAsJsonAsync("/_login", "")).StatusCode == HttpStatusCode.Unauthorized, "Wrong password");
+    Check((await http.PostAsJsonAsync("/_login", password)).StatusCode == HttpStatusCode.NoContent, "Site login");
 }
 
 Check((await http.GetStringAsync("/probe")).Contains("GameRunner"), "Browser probe page served");
@@ -51,14 +62,14 @@ async Task<OutgoingMessage> WaitMessage(Channel<OutgoingMessage> inbox, Func<Out
 
 HubConnection Connect(string path)
 {
-    var connection = new HubConnectionBuilder().WithUrl(uri + path).AddMessagePackProtocol().Build();
+    var connection = new HubConnectionBuilder().WithUrl(uri + path, o => o.Cookies = handler.CookieContainer).AddMessagePackProtocol().Build();
     connection.ServerTimeout = TimeSpan.FromSeconds(20);
     return connection;
 }
 await using var lobby = Connect("/sionline");
 await lobby.StartAsync();
 Check((await lobby.InvokeAsync<GamesSlice>("GetGamesSlice", 0)).IsLastSlice, "MessagePack lobby slice");
-await using var jsonLobby = new HubConnectionBuilder().WithUrl(uri + "/sionline").Build();
+await using var jsonLobby = new HubConnectionBuilder().WithUrl(uri + "/sionline", o => o.Cookies = handler.CookieContainer).Build();
 await jsonLobby.StartAsync();
 Check((await jsonLobby.InvokeAsync<GamesSlice>("GetGamesSlice", 0)).IsLastSlice, "JSON transport for browser probe");
 
@@ -100,6 +111,14 @@ using (var document = localPackages.Open(localId, uri))
         "Logical media filenames preserve literal percent sequences");
 }
 Check(await http.GetStringAsync($"/media/{packageId}/Images/test.txt") == "media-check", "Package media serving");
+foreach (var (range, expected) in new[] { ("bytes=2-5", "dia-"), ("bytes=-5", "check"), ("bytes=11-", "") })
+{
+    using var get = new HttpRequestMessage(HttpMethod.Get, $"/media/{packageId}/Images/test.txt");
+    get.Headers.Range = System.Net.Http.Headers.RangeHeaderValue.Parse(range);
+    using var result = await http.SendAsync(get);
+    Check(result.StatusCode == (expected == "" ? HttpStatusCode.RequestedRangeNotSatisfiable : HttpStatusCode.PartialContent)
+        && result.Content.Headers.ContentRange?.Length == 11 && await result.Content.ReadAsStringAsync() == expected, range);
+}
 Check(await http.GetStringAsync($"/media/{packageId}/Images/literal%2520.txt") == "percent-check",
     "Escaped media filename round trip");
 Check((await http.GetAsync($"/media/{packageId}/content.xml")).StatusCode == HttpStatusCode.NotFound, "Answers are not exposed as media");
